@@ -2467,7 +2467,20 @@
     camSnap = true;
   }
 
+  // Leaving a game early still counts towards that map's best score.
+  function keepBest() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      if (!s || !s.score) return;
+      const p = getProgress();
+      const id = s.map || MAPS[0].id;
+      p.best[id] = Math.max(p.best[id] || 0, s.score);
+      setProgress(p);
+    } catch (e) { /* storage unavailable */ }
+  }
+
   function startNew(map) {
+    keepBest();
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* storage unavailable */ }
     showHud(true);
     newGame(map || MAPS[0]);
