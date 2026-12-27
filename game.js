@@ -219,6 +219,7 @@
       nextDest: 32,
       rush: null,      // { color, left, mult } while a rush hour is on
       nextRush: 150,
+      offer: null,     // this week's upgrade choices, until one is picked
       dispatchT: 0,
       saveT: 0,
       nextId: 1,
@@ -1406,11 +1407,13 @@
   }
 
   function showUpgrade() {
+    // kept in the save until you pick, so closing the app here doesn't lose the upgrade
+    if (!G.offer) G.offer = pickUpgrades();
     $('#upTitle').textContent = `Week ${G.week}`;
     $('#upText').textContent = 'Your town is growing. You get 15 more road tiles, and you can pick one upgrade.';
     const box = $('#choices');
     box.innerHTML = '';
-    for (const k of pickUpgrades()) {
+    for (const k of G.offer) {
       const u = UPGRADES[k];
       const btn = document.createElement('button');
       btn.className = 'choice';
@@ -1418,6 +1421,7 @@
       btn.addEventListener('click', () => {
         G.res[k] += u.n;
         G.owned[k] = true;
+        G.offer = null;
         hudCache = '';
         closeScreen();
         measure();
@@ -1447,7 +1451,7 @@
       dests: G.dests.map((d) => [d.x, d.y, d.ports, d.color, d.pins, d.overflow, d.pinT, d.bigPark ? 1 : 0]),
       res: G.res, owned: G.owned, time: G.time, week: G.week, weekT: G.weekT, score: G.score,
       bounds: G.bounds, colorsUsed: G.colorsUsed, nextHouse: G.nextHouse, nextDest: G.nextDest,
-      speed: G.speed,
+      speed: G.speed, offer: G.offer, rush: G.rush, nextRush: G.nextRush,
     };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
   }
@@ -1490,6 +1494,7 @@
     Object.assign(G, {
       time: data.time, week: data.week, weekT: data.weekT, score: data.score, bounds: data.bounds,
       colorsUsed: data.colorsUsed, nextHouse: data.nextHouse, nextDest: data.nextDest, speed: data.speed || 1,
+      offer: data.offer || null, rush: data.rush || null, nextRush: data.nextRush === undefined ? G.nextRush : data.nextRush,
     });
     user.zoom = 1; user.px = 0; user.py = 0;
     camSnap = true;
@@ -2416,7 +2421,7 @@
     if (helpReturn) openScreen(helpReturn); else closeScreen();
   });
   $('#btnNew').addEventListener('click', () => showMaps('sTitle'));
-  $('#btnContinue').addEventListener('click', () => { if (load()) { tut = null; inspect = null; coach(null); closeScreen(); showHud(true); } else showMaps('sTitle'); });
+  $('#btnContinue').addEventListener('click', () => { if (load()) { tut = null; inspect = null; coach(null); closeScreen(); showHud(true); if (G.offer) showUpgrade(); } else showMaps('sTitle'); });
   $('#btnAgain').addEventListener('click', () => { closeScreen(); startNew(G.map); });
 
   let mapsReturn = null;
