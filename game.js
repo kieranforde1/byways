@@ -1350,7 +1350,7 @@
     $('#tgText').textContent = `You made ${fmt(G.map.target)} trips in ${G.map.name}. Next up: ${next.blurb.charAt(0).toLowerCase() + next.blurb.slice(1)}`;
     const go = $('#btnTgNext');
     go.textContent = `Play ${next.name}`;
-    go.onclick = () => { save(); closeScreen(); startNew(next); };
+    go.onclick = () => { save(); askNew(next); };
     openScreen('sTarget');
   }
 
@@ -2397,7 +2397,7 @@
   el.btnSpeed.addEventListener('click', () => { if (!G) return; G.speed = G.speed === 1 ? 2 : 1; hudCache = ''; });
   $('#btnMenu').addEventListener('click', () => { if (!G) return; save(); openScreen('sMenu'); });
   $('#btnResume').addEventListener('click', () => closeScreen());
-  $('#btnRestart').addEventListener('click', () => { closeScreen(); startNew(G.map); });
+  $('#btnRestart').addEventListener('click', () => askNew(G.map));
   $('#btnMenuMaps').addEventListener('click', () => { save(); showMaps('sMenu'); });
   el.btnFit.addEventListener('click', () => { user.zoom = 1; user.px = 0; user.py = 0; hudCache = ''; });
   el.btnUndo.addEventListener('click', () => { if (G) undo(); });
@@ -2441,7 +2441,7 @@
         : `Target ${fmt(m.target)} trips${best ? ` · Best ${fmt(best)}` : ''}`;
       btn.innerHTML = `<span class="mapnum">${locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : i + 1}</span>`
         + `<span class="maptext"><b>${m.name}</b><small>${m.blurb}</small><em>${status}</em></span>`;
-      if (!locked) btn.addEventListener('click', () => { closeScreen(); startNew(m); });
+      if (!locked) btn.addEventListener('click', () => askNew(m));
       list.appendChild(btn);
     });
     openScreen('sMaps');
@@ -2477,6 +2477,20 @@
       p.best[id] = Math.max(p.best[id] || 0, s.score);
       setProgress(p);
     } catch (e) { /* storage unavailable */ }
+  }
+
+  // Starting a game replaces the saved town, so check first if there's one to lose.
+  function askNew(map) {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { /* storage unavailable */ }
+    const start = () => { closeScreen(); startNew(map); };
+    if (!s || !s.score) { start(); return; }
+    const town = MAPS.find((m) => m.id === s.map) || MAPS[0];
+    const back = modal;
+    $('#newText').textContent = `This will replace your ${town.name} town, which has made ${fmt(s.score)} ${s.score === 1 ? 'trip' : 'trips'}. Your best score is kept.`;
+    $('#btnNewYes').onclick = start;
+    $('#btnNewNo').onclick = () => openScreen(back);
+    openScreen('sNew');
   }
 
   function startNew(map) {
